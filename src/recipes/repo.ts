@@ -1,5 +1,5 @@
-import getDatabaseConnectionPool from "../utils/pool.postgres";
-import { Recipe, Ingredient } from "./recipe";
+import getDatabaseConnectionPool from "../utils/pool.postgres.ts";
+import type { Recipe, Ingredient } from "./recipe.ts";
 
 const pool = getDatabaseConnectionPool();
 

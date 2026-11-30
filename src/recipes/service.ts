@@ -1,4 +1,4 @@
-import { Recipe } from "./recipe.ts";
+import type { Recipe } from "./recipe.ts";
 import { RecipeNotFoundError, ValidationError } from "./error.ts";
 import { getAllRecipes as getAllBooksRepo, 
         getRecipeById as getRecipeByIdRepo, 

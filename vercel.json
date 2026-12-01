@@ -1,8 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install && npm --prefix frontend install",
+  "buildCommand": "npm run build && npm --prefix frontend run build && node scripts/copy-frontend.mjs",
   "functions": {
     "app.ts": {
       "includeFiles": "backend/src/**/*.ts"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/rezepte", "destination": "/recipes" },
+    { "source": "/api/rezepte/:path*", "destination": "/recipes/:path*" },
+    { "source": "/", "destination": "/index.html" }
+  ]
 }

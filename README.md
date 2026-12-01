@@ -63,22 +63,17 @@ For frontend hot reload, keep the database and API in Docker and run Vite on you
 ```bash
 docker compose up -d db api
 cd frontend
-npm ci
+npm install
 npm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173). Vite proxies `/api/rezepte` requests to the API.
 
-### Deploy frontend and API to Vercel
+### Deploy to Vercel
 
-Deploy this repository as two Vercel projects:
+Use one Vercel project with the repository root as its Root Directory. The Vercel build configuration builds the Vite frontend into `public/` while deploying the Express API. The root URL serves the frontend; API requests under `/api/rezepte` are handled by the backend.
 
-1. **API project:** use the repository root as the Root Directory. The root `app.ts` exports the Express app.
-2. **Frontend project:** connect the same repository again and set its Root Directory to `frontend`. Vercel detects Vite automatically.
-
-The API project needs a PostgreSQL database reachable from Vercel; the local Docker database cannot be used for a hosted deployment. Add `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to the API project's environment variables. Set `DB_SSL=true` if the database provider requires TLS. Initialize the hosted database with `db-init/01-tables.sql` and `db-init/02-seed.sql`.
-
-Set `VITE_API_BASE_URL` in the frontend project to the deployed API's recipe endpoint, for example `https://your-api.vercel.app/recipes`. Set `FRONTEND_ORIGIN` in the API project to the frontend's origin, for example `https://your-frontend.vercel.app`, so the API allows browser requests from that deployment.
+The deployment needs a PostgreSQL database reachable from Vercel; the local Docker database cannot be used for a hosted deployment. Add `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to the Vercel project's environment variables. Set `DB_SSL=true` if the database provider requires TLS. Initialize the hosted database with `db-init/01-tables.sql` and `db-init/02-seed.sql`.
 
 ## 📚 API
 

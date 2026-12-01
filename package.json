@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch backend/src/server.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "tsx src/server.ts"
+    "start": "tsx backend/src/server.ts"
   },
   "repository": {
     "type": "git",

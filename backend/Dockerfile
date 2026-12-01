@@ -2,9 +2,10 @@ FROM node:22-alpine
 WORKDIR /server
 
 COPY package*.json ./
-RUN npm install 
+RUN npm ci
 
-COPY . .
+COPY tsconfig.json swagger.ts ./
+COPY backend/src ./backend/src
 RUN npm run build
 
 EXPOSE 3000

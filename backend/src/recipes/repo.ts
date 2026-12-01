@@ -67,7 +67,7 @@ export async function createRecipe(data: Omit<Recipe, "id">): Promise<Recipe> {
     const result = await pool.query(
         `INSERT INTO recipes
          (title, minutes, servings, rating, price)
-         VALUES ($1, $2, $3, $4, $5)s
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING *`,
         [ data.title, data.minutes, data.servings, data.rating, data.price ]
     );

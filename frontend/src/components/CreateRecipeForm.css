@@ -1,0 +1,92 @@
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ingredient-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.ingredient-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #53665a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.add-ingredient-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+  border: 0;
+  color: #34785a;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.add-ingredient-button:hover:not(:disabled) {
+  color: #20583b;
+}
+
+.add-ingredient-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.add-ingredient-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ingredient-hint {
+  color: #909b91;
+  font-size: 11px;
+}
+
+.ingredient-form-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ingredient-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 30px;
+  align-items: end;
+  gap: 8px;
+}
+
+.remove-ingredient-button {
+  width: 30px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #f0dfdd;
+  border-radius: 9px;
+  color: #a45b52;
+  background: #fff9f8;
+  cursor: pointer;
+}
+
+.remove-ingredient-button:hover:not(:disabled) {
+  border-color: #e8c5c0;
+  color: #913c34;
+  background: #fff1ef;
+}
+
+.remove-ingredient-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.remove-ingredient-button svg {
+  width: 16px;
+  height: 16px;
+}

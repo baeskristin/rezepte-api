@@ -1,4 +1,4 @@
-# Dependency directories
-node_modules
-package-lock.json
+.git
 .env
+**/node_modules
+**/dist

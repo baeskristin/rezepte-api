@@ -16,17 +16,28 @@ services:
       - ./db-init:/docker-entrypoint-initdb.d:ro
 
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: api
     restart: always
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "${API_PORT:-3001}:3000"
     depends_on:
       - db
     env_file:
       - .env  
     environment:
       DB_HOST: db
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    restart: always
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - api  
 
 volumes:
   pgdata:

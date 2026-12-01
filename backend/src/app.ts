@@ -3,11 +3,33 @@ import { logger } from "./middleware/logger.ts";
 import { ErrorHandler } from "./middleware/error.ts";
 import recipeRoutes from "./recipes/routes.ts";
 import swaggerUi from "swagger-ui-express";
-import { swaggerSpec } from "../swagger.ts";
+import { swaggerSpec } from "../../swagger.ts";
 import morgan from "morgan";
 
 const app = express();
 const CDN = "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14";
+const allowedOrigins = new Set(
+    (process.env.FRONTEND_ORIGIN ?? "")
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+);
+
+app.use((req, res, next) => {
+    const origin = req.header("origin");
+    if (origin && allowedOrigins.has(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        if (req.method === "OPTIONS") {
+            res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+            res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-api-key");
+            res.sendStatus(204);
+            return;
+        }
+    }
+    next();
+});
+
 app.use("/swagger", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
     customCssUrl: `${CDN}/swagger-ui.min.css`,
     customJs: [

@@ -13,6 +13,24 @@ async function getApiError(response, fallback) {
 export default function CreateRecipeForm({ onClose, onCreated }) {
   const [actionError, setActionError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [ingredients, setIngredients] = useState([]);
+  const [nextIngredientId, setNextIngredientId] = useState(0);
+
+  function handleAddIngredient() {
+    setIngredients((currentIngredients) => [
+      ...currentIngredients,
+      { id: nextIngredientId, name: "", amount: "" },
+    ]);
+    setNextIngredientId((currentId) => currentId + 1);
+  }
+
+  function handleIngredientChange(ingredientId, field, value) {
+    setIngredients((currentIngredients) =>
+      currentIngredients.map((ingredient) =>
+        ingredient.id === ingredientId ? { ...ingredient, [field]: value } : ingredient,
+      ),
+    );
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -26,6 +44,10 @@ export default function CreateRecipeForm({ onClose, onCreated }) {
       servings: Number(formData.get("servings")),
       rating: formData.get("rating"),
       price: Number(formData.get("price")),
+      ingredients: ingredients.map(({ name, amount }) => ({
+        name: name.trim(),
+        amount: amount.trim(),
+      })),
     };
 
     try {
@@ -112,6 +134,67 @@ export default function CreateRecipeForm({ onClose, onCreated }) {
                 required
               />
             </label>
+          </div>
+          <div className="ingredient-fields">
+            <div className="ingredient-heading">
+              <span>Zutaten</span>
+              <button
+                className="add-ingredient-button"
+                type="button"
+                onClick={handleAddIngredient}
+                disabled={isSubmitting}
+              >
+                <Icon name="plus" />
+                Zutat hinzufügen
+              </button>
+            </div>
+            {ingredients.length === 0 ? (
+              <p className="ingredient-hint">Zutaten sind optional.</p>
+            ) : (
+              <div className="ingredient-form-list">
+                {ingredients.map((ingredient, index) => (
+                  <div className="ingredient-form-row" key={ingredient.id}>
+                    <label>
+                      Zutat {index + 1}
+                      <input
+                        type="text"
+                        value={ingredient.name}
+                        onChange={(event) =>
+                          handleIngredientChange(ingredient.id, "name", event.target.value)
+                        }
+                        placeholder="z. B. Kartoffeln"
+                        required
+                      />
+                    </label>
+                    <label>
+                      Menge
+                      <input
+                        type="text"
+                        value={ingredient.amount}
+                        onChange={(event) =>
+                          handleIngredientChange(ingredient.id, "amount", event.target.value)
+                        }
+                        placeholder="z. B. 200 g"
+                        required
+                      />
+                    </label>
+                    <button
+                      className="remove-ingredient-button"
+                      type="button"
+                      aria-label={`Zutat ${index + 1} entfernen`}
+                      onClick={() =>
+                        setIngredients((currentIngredients) =>
+                          currentIngredients.filter((item) => item.id !== ingredient.id),
+                        )
+                      }
+                      disabled={isSubmitting}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           {actionError && (
             <p className="dialog-error" role="alert">

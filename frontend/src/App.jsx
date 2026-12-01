@@ -2,6 +2,7 @@ import { useState } from "react";
 import CreateRecipeForm from "./components/CreateRecipeForm.jsx";
 import Icon from "./components/Icon.jsx";
 import RecipeList from "./components/RecipeList.jsx";
+import "./components/common.css";
 import "./App.css";
 
 export default function App() {

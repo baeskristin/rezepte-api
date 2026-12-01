@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import DeleteRecipeDialog from "./DeleteRecipeDialog.jsx";
 import Icon from "./Icon.jsx";
+import "./RecipeList.css";
 
 function normalizeRecipe({ id, title, minutes, servings, rating, price, ingredients }) {
   return {

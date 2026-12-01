@@ -22,5 +22,5 @@ export const swaggerSpec = swaggerJsdoc({
       },
     ],
   },
-    apis: ["./src/**/*.ts"],
+    apis: ["./backend/src/**/*.ts"],
 });

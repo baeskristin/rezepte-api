@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import DeleteRecipeDialog from "./DeleteRecipeDialog.jsx";
 import Icon from "./Icon.jsx";
 import "./RecipeList.css";
+import { recipesEndpoint } from "../api.js";
 
 function normalizeRecipe({ id, title, minutes, servings, rating, price, ingredients }) {
   return {
@@ -16,7 +17,7 @@ function normalizeRecipe({ id, title, minutes, servings, rating, price, ingredie
 }
 
 async function fetchRecipes() {
-  const response = await fetch("/api/rezepte");
+  const response = await fetch(recipesEndpoint());
   if (!response.ok) {
     throw new Error(`Rezepte konnten nicht geladen werden (${response.status})`);
   }

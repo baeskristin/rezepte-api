@@ -2,6 +2,7 @@ import { useState } from "react";
 import Icon from "./Icon.jsx";
 import "./Dialog.css";
 import "./CreateRecipeForm.css";
+import { recipesEndpoint } from "../api.js";
 
 async function getApiError(response, fallback) {
   try {
@@ -53,7 +54,7 @@ export default function CreateRecipeForm({ onClose, onCreated }) {
     };
 
     try {
-      const response = await fetch("/api/rezepte", {
+      const response = await fetch(recipesEndpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(recipe),

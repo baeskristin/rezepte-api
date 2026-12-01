@@ -2,6 +2,7 @@ import { useState } from "react";
 import Icon from "./Icon.jsx";
 import "./Dialog.css";
 import "./DeleteRecipeDialog.css";
+import { recipeEndpoint } from "../api.js";
 
 async function getApiError(response, fallback) {
   try {
@@ -27,7 +28,7 @@ export default function DeleteRecipeDialog({ recipe, onClose, onDeleted }) {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`/api/rezepte/${recipe.id}`, {
+      const response = await fetch(recipeEndpoint(recipe.id), {
         method: "DELETE",
         headers: { "x-api-key": apiKey.trim() },
       });

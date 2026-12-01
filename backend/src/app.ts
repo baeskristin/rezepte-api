@@ -3,7 +3,7 @@ import { logger } from "./middleware/logger.ts";
 import { ErrorHandler } from "./middleware/error.ts";
 import recipeRoutes from "./recipes/routes.ts";
 import swaggerUi from "swagger-ui-express";
-import { swaggerSpec } from "../swagger.ts";
+import { swaggerSpec } from "../../swagger.ts";
 import morgan from "morgan";
 
 const app = express();

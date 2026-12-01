@@ -161,6 +161,55 @@
   letter-spacing: -0.8px;
 }
 
+.section-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.primary-button {
+  color: #fff;
+  background: #34785a;
+  box-shadow: 0 5px 12px rgba(52, 120, 90, 0.15);
+}
+
+.primary-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #286849;
+  box-shadow: 0 7px 16px rgba(52, 120, 90, 0.2);
+}
+
+.primary-button svg,
+.danger-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.danger-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .search-box {
   width: min(320px, 40%);
   height: 46px;
@@ -381,12 +430,45 @@
   text-overflow: ellipsis;
 }
 
-.price {
+.card-tools {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.price {
   padding-top: 2px;
   color: #69836d;
   font-size: 11px;
   font-weight: 700;
+}
+
+.delete-button,
+.dialog-close {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #9a716c;
+  background: transparent;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.delete-button:hover {
+  border-color: #f0d9d5;
+  color: #a9473d;
+  background: #fff3f1;
+}
+
+.delete-button svg,
+.dialog-close svg {
+  width: 16px;
+  height: 16px;
 }
 
 .recipe-meta {
@@ -455,6 +537,167 @@
   color: #a43f36;
   border-color: #efd2ce;
   background: #fff9f8;
+}
+
+.action-message {
+  margin: 16px 0;
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.action-message-success {
+  border-color: #d7e8d8;
+  color: #356d43;
+  background: #f1f8f0;
+}
+
+.action-message-error {
+  border-color: #efd2ce;
+  color: #a43f36;
+  background: #fff9f8;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(27, 40, 32, 0.42);
+  backdrop-filter: blur(5px);
+}
+
+.recipe-dialog {
+  width: min(100%, 500px);
+  padding: 27px;
+  border: 1px solid #e8ebe4;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 22px 70px rgba(25, 45, 31, 0.2);
+  animation: dialog-enter 160ms ease-out;
+}
+
+@keyframes dialog-enter {
+  from {
+    transform: translateY(8px) scale(0.99);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.dialog-heading h2 {
+  margin: 4px 0 0;
+  color: #263a30;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 500;
+  letter-spacing: -0.6px;
+}
+
+.dialog-close {
+  color: #758078;
+  background: #f4f6f2;
+}
+
+.dialog-close:hover:not(:disabled) {
+  color: #344a39;
+  background: #e9eee7;
+}
+
+.recipe-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 23px;
+}
+
+.recipe-form label {
+  display: grid;
+  gap: 7px;
+  color: #53665a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recipe-form input,
+.recipe-form select {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 11px;
+  border: 1px solid #dfe6dc;
+  border-radius: 9px;
+  outline: 0;
+  color: #2e4035;
+  background: #fcfdfb;
+  font-size: 13px;
+}
+
+.recipe-form input:focus,
+.recipe-form select:focus {
+  border-color: #7eaa87;
+  box-shadow: 0 0 0 3px rgba(88, 141, 98, 0.12);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.secondary-button {
+  border-color: #e1e7df;
+  color: #617067;
+  background: #fff;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #f5f7f3;
+}
+
+.danger-button {
+  color: #fff;
+  background: #a94c42;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #913c34;
+}
+
+.dialog-error {
+  padding: 10px 12px;
+  border: 1px solid #efd2ce;
+  border-radius: 9px;
+  color: #a43f36;
+  background: #fff9f8;
+  font-size: 12px;
+}
+
+.delete-copy {
+  margin: 17px 0 0;
+  color: #718075;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .footer {
@@ -548,6 +791,15 @@
     gap: 17px;
   }
 
+  .section-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .section-actions .primary-button {
+    width: 100%;
+  }
+
   .section-top h2 {
     font-size: 28px;
   }
@@ -567,6 +819,10 @@
 
   .card-content {
     padding: 16px;
+  }
+
+  .recipe-dialog {
+    padding: 22px 18px;
   }
 }
 

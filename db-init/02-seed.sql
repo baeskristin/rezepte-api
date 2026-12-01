@@ -22,3 +22,10 @@ VALUES
     (2, 4, '150 g'),
     
     (3, 5, '300 g');
+
+SELECT setval(
+    pg_get_serial_sequence('recipes', 'id'),
+    COALESCE(MAX(id), 1),
+    MAX(id) IS NOT NULL
+)
+FROM recipes;

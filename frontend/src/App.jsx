@@ -31,6 +31,14 @@ const icons = {
   star: (
     <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: (
+    <>
+      <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6" />
+      <path d="M10 11v5m4-5v5" />
+    </>
+  ),
+  close: <path d="m18 6-12 12M6 6l12 12" />,
   leaf: (
     <>
       <path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 8-8 8-16Z" />
@@ -56,47 +64,135 @@ function Icon({ name, className = "" }) {
   );
 }
 
+function normalizeRecipe({ id, title, minutes, servings, rating, price, ingredients }) {
+  return {
+    id,
+    title,
+    minutes,
+    servings,
+    rating: Number.parseInt(rating, 10) || null,
+    price: Number(price),
+    ingredients: ingredients ?? [],
+  };
+}
+
+async function fetchRecipes() {
+  const response = await fetch("/api/rezepte");
+  if (!response.ok) {
+    throw new Error(`Rezepte konnten nicht geladen werden (${response.status})`);
+  }
+  const data = await response.json();
+  return data.map(normalizeRecipe);
+}
+
+async function getApiError(response, fallback) {
+  try {
+    const data = await response.json();
+    return data.fehler ?? data.message ?? fallback;
+  } catch {
+    return `${fallback} (HTTP ${response.status})`;
+  }
+}
+
 export default function App() {
-  const [rezepte, setRezepte] = useState([]);
-  const [suche, setSuche] = useState("");
-  const [fehler, setFehler] = useState("");
-  const [laedt, setLaedt] = useState(true);
+  const [recipes, setRecipes] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [recipeToDelete, setRecipeToDelete] = useState(null);
+  const [apiKey, setApiKey] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    fetch("/api/rezepte")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Rezepte konnten nicht geladen werden (${response.status})`);
-        }
-        return response.json();
-      })
-      .then((data) => {
-        setRezepte(
-          data.map(({ id, title, minutes, servings, rating, price, ingredients }) => ({
-            id,
-            titel: title,
-            minuten: minutes,
-            portionen: servings,
-            bewertung: Number.parseInt(rating, 10) || null,
-            preis: Number(price),
-            zutaten: ingredients ?? [],
-          })),
-        );
-      })
-      .catch((error) => {
-        setFehler(error.message);
-      })
-      .finally(() => {
-        setLaedt(false);
-      });
+    fetchRecipes()
+      .then(setRecipes)
+      .catch((error) => setLoadError(error.message))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const gefilterteRezepte = rezepte.filter((rezept) => {
-    const suchtext = suche.trim().toLocaleLowerCase("de");
+  async function handleCreateRecipe(event) {
+    event.preventDefault();
+    setActionError("");
+    setSuccessMessage("");
+    setIsSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+    const recipe = {
+      title: String(formData.get("title")).trim(),
+      minutes: Number(formData.get("minutes")),
+      servings: Number(formData.get("servings")),
+      rating: formData.get("rating"),
+      price: Number(formData.get("price")),
+    };
+
+    try {
+      const response = await fetch("/api/rezepte", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(recipe),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiError(response, "Rezept konnte nicht erstellt werden."));
+      }
+
+      const newRecipe = await response.json();
+      setRecipes((currentRecipes) => [...currentRecipes, normalizeRecipe(newRecipe)]);
+      setIsCreateDialogOpen(false);
+      setSuccessMessage("Rezept wurde erstellt.");
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDeleteRecipe() {
+    setActionError("");
+    setSuccessMessage("");
+    if (!apiKey.trim()) {
+      setActionError("Bitte gib den API-Schlüssel ein, um das Rezept zu löschen.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`/api/rezepte/${recipeToDelete.id}`, {
+        method: "DELETE",
+        headers: { "x-api-key": apiKey.trim() },
+      });
+      if (!response.ok) {
+        throw new Error(
+          await getApiError(
+            response,
+            response.status === 401
+              ? "Der API-Schlüssel ist ungültig."
+              : "Rezept konnte nicht gelöscht werden.",
+          ),
+        );
+      }
+
+      setRecipes((currentRecipes) =>
+        currentRecipes.filter((recipe) => recipe.id !== recipeToDelete.id),
+      );
+      setRecipeToDelete(null);
+      setApiKey("");
+      setSuccessMessage("Rezept wurde gelöscht.");
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const filteredRecipes = recipes.filter((recipe) => {
+    const normalizedSearch = searchTerm.trim().toLocaleLowerCase("de");
     return (
-      rezept.titel.toLocaleLowerCase("de").includes(suchtext) ||
-      rezept.zutaten.some((zutat) =>
-        zutat.name.toLocaleLowerCase("de").includes(suchtext),
+      recipe.title.toLocaleLowerCase("de").includes(normalizedSearch) ||
+      recipe.ingredients.some((ingredient) =>
+        ingredient.name.toLocaleLowerCase("de").includes(normalizedSearch),
       )
     );
   });
@@ -141,44 +237,69 @@ export default function App() {
               <p className="section-kicker">FRISCH AUS DEINER SAMMLUNG</p>
               <h2 id="recipe-heading">Alle Rezepte</h2>
             </div>
-            <label className="search-box">
-              <Icon name="search" />
-              <span className="visually-hidden">Rezepte oder Zutaten suchen</span>
-              <input
-                type="search"
-                placeholder="Rezept oder Zutat suchen"
-                value={suche}
-                onChange={(event) => setSuche(event.target.value)}
-              />
-              <kbd>/</kbd>
-            </label>
+            <div className="section-actions">
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => {
+                  setActionError("");
+                  setSuccessMessage("");
+                  setIsCreateDialogOpen(true);
+                }}
+              >
+                <Icon name="plus" />
+                Neues Rezept
+              </button>
+              <label className="search-box">
+                <Icon name="search" />
+                <span className="visually-hidden">Rezepte oder Zutaten suchen</span>
+                <input
+                  type="search"
+                  placeholder="Rezept oder Zutat suchen"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                />
+                <kbd>/</kbd>
+              </label>
+            </div>
           </div>
+
+          {actionError && !isCreateDialogOpen && !recipeToDelete && (
+            <p className="action-message action-message-error" role="alert">
+              {actionError}
+            </p>
+          )}
+          {successMessage && (
+            <p className="action-message action-message-success" role="status">
+              {successMessage}
+            </p>
+          )}
 
           <div className="results-line">
             <span>
-              {gefilterteRezepte.length}{" "}
-              {gefilterteRezepte.length === 1 ? "Rezept" : "Rezepte"}
+              {filteredRecipes.length}{" "}
+              {filteredRecipes.length === 1 ? "Rezept" : "Rezepte"}
             </span>
             <span className="results-rule" />
             <span>Mit Liebe gesammelt</span>
           </div>
 
-          {fehler ? (
+          {loadError ? (
             <p className="message message-error" role="alert">
-              {fehler}
+              {loadError}
             </p>
-          ) : laedt ? (
+          ) : isLoading ? (
             <p className="message" role="status">
               Deine Rezepte werden geladen …
             </p>
-          ) : gefilterteRezepte.length === 0 ? (
+          ) : filteredRecipes.length === 0 ? (
             <p className="message">
               Keine Rezepte gefunden. Versuch es mit einem anderen Suchbegriff.
             </p>
           ) : (
             <div className="recipe-grid">
-              {gefilterteRezepte.map((rezept, index) => (
-                <article className="recipe-card" key={rezept.id}>
+              {filteredRecipes.map((recipe, index) => (
+                <article className="recipe-card" key={recipe.id}>
                   <div className={`recipe-art recipe-art-${index % 4}`}>
                     <span className="card-number">
                       {String(index + 1).padStart(2, "0")}
@@ -186,53 +307,69 @@ export default function App() {
                     <span className="dish-illustration">
                       <Icon name="bowl" />
                     </span>
-                    {rezept.bewertung && (
+                    {recipe.rating && (
                       <span className="rating-badge">
                         <Icon name="star" />
-                        {rezept.bewertung}{" "}
-                        {rezept.bewertung === 1 ? "Stern" : "Sterne"}
+                        {recipe.rating}{" "}
+                        {recipe.rating === 1 ? "Stern" : "Sterne"}
                       </span>
                     )}
                   </div>
 
                   <div className="card-content">
                     <div className="card-title-row">
-                      <h3>{rezept.titel}</h3>
-                      {rezept.preis > 0 && (
-                        <span className="price">
-                          {rezept.preis.toLocaleString("de-DE", {
-                            style: "currency",
-                            currency: "EUR",
-                          })}
-                        </span>
-                      )}
+                      <h3>{recipe.title}</h3>
+                      <div className="card-tools">
+                        {recipe.price > 0 && (
+                          <span className="price">
+                            {recipe.price.toLocaleString("de-DE", {
+                              style: "currency",
+                              currency: "EUR",
+                            })}
+                          </span>
+                        )}
+                        <button
+                          className="delete-button"
+                          type="button"
+                          aria-label={`${recipe.title} löschen`}
+                          title="Rezept löschen"
+                          onClick={() => {
+                            setActionError("");
+                            setSuccessMessage("");
+                            setApiKey("");
+                            setRecipeToDelete(recipe);
+                          }}
+                        >
+                          <Icon name="trash" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="recipe-meta">
                       <span>
                         <Icon name="clock" />
-                        {rezept.minuten} Min.
+                        {recipe.minutes} Min.
                       </span>
                       <span>
                         <Icon name="people" />
-                        {rezept.portionen}{" "}
-                        {rezept.portionen === 1 ? "Portion" : "Portionen"}
+                        {recipe.servings}{" "}
+                        {recipe.servings === 1 ? "Portion" : "Portionen"}
                       </span>
                     </div>
 
                     <div className="ingredient-list">
-                      {rezept.zutaten.length > 0 ? (
-                        rezept.zutaten.slice(0, 3).map((zutat) => (
-                          <span className="ingredient-chip" key={zutat.name}>
-                            {zutat.amount} {zutat.name}
+                      {recipe.ingredients.length > 0 ? (
+                        recipe.ingredients.slice(0, 3).map((ingredient) => (
+                          <span className="ingredient-chip" key={ingredient.name}>
+                            {ingredient.amount} {ingredient.name}
                           </span>
                         ))
                       ) : (
                         <span className="ingredient-empty">Noch keine Zutaten</span>
                       )}
-                      {rezept.zutaten.length > 3 && (
+                      {recipe.ingredients.length > 3 && (
                         <span className="ingredient-more">
-                          +{rezept.zutaten.length - 3}
+                          +{recipe.ingredients.length - 3}
                         </span>
                       )}
                     </div>
@@ -248,6 +385,169 @@ export default function App() {
         <span>Mit Appetit gemacht</span>
         <Icon name="leaf" />
       </footer>
+
+      {isCreateDialogOpen && (
+        <div className="dialog-backdrop">
+          <section
+            className="recipe-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-dialog-title"
+          >
+            <div className="dialog-heading">
+              <div>
+                <p className="section-kicker">AUS DEINER KÜCHE</p>
+                <h2 id="create-dialog-title">Rezept hinzufügen</h2>
+              </div>
+              <button
+                className="dialog-close"
+                type="button"
+                aria-label="Dialog schließen"
+                onClick={() => setIsCreateDialogOpen(false)}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <form className="recipe-form" onSubmit={handleCreateRecipe}>
+              <label>
+                Rezeptname
+                <input
+                  name="title"
+                  type="text"
+                  maxLength="255"
+                  placeholder="z. B. Gemüsepfanne"
+                  required
+                />
+              </label>
+              <div className="form-row">
+                <label>
+                  Zubereitungszeit (Min.)
+                  <input name="minutes" type="number" min="1" required />
+                </label>
+                <label>
+                  Portionen
+                  <input name="servings" type="number" min="1" required />
+                </label>
+              </div>
+              <div className="form-row">
+                <label>
+                  Bewertung
+                  <select name="rating" defaultValue="5 Sterne" required>
+                    <option>1 Stern</option>
+                    <option>2 Sterne</option>
+                    <option>3 Sterne</option>
+                    <option>4 Sterne</option>
+                    <option>5 Sterne</option>
+                  </select>
+                </label>
+                <label>
+                  Preis pro Portion (€)
+                  <input
+                    name="price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0,00"
+                    required
+                  />
+                </label>
+              </div>
+              {actionError && (
+                <p className="dialog-error" role="alert">
+                  {actionError}
+                </p>
+              )}
+              <div className="dialog-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setIsCreateDialogOpen(false)}
+                  disabled={isSubmitting}
+                >
+                  Abbrechen
+                </button>
+                <button className="primary-button" type="submit" disabled={isSubmitting}>
+                  <Icon name="plus" />
+                  {isSubmitting ? "Wird gespeichert …" : "Rezept speichern"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {recipeToDelete && (
+        <div className="dialog-backdrop">
+          <section
+            className="recipe-dialog delete-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+          >
+            <div className="dialog-heading">
+              <div>
+                <p className="section-kicker">REZEPT ENTFERNEN</p>
+                <h2 id="delete-dialog-title">Wirklich löschen?</h2>
+              </div>
+              <button
+                className="dialog-close"
+                type="button"
+                aria-label="Dialog schließen"
+                onClick={() => {
+                  setRecipeToDelete(null);
+                  setActionError("");
+                }}
+                disabled={isSubmitting}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <p className="delete-copy">
+              „{recipeToDelete.title}“ wird dauerhaft aus deiner Liste entfernt.
+            </p>
+            <form
+              className="recipe-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleDeleteRecipe();
+              }}
+            >
+              <label>
+                API-Schlüssel
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={apiKey}
+                  onChange={(event) => setApiKey(event.target.value)}
+                  required
+                />
+              </label>
+              {actionError && (
+                <p className="dialog-error" role="alert">
+                  {actionError}
+                </p>
+              )}
+              <div className="dialog-actions">
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => {
+                    setRecipeToDelete(null);
+                    setActionError("");
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Abbrechen
+                </button>
+                <button className="danger-button" type="submit" disabled={isSubmitting}>
+                  <Icon name="trash" />
+                  {isSubmitting ? "Wird gelöscht …" : "Rezept löschen"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
